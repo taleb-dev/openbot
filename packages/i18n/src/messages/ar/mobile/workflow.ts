@@ -174,6 +174,7 @@ export const messages = {
   "mobile.workflow.step.agentHint": "ينفّذ الوكيل المهمة بإخراج الخطوة التي قبلها.",
   "mobile.workflow.step.noAgents": "لا يحتوي هذا الخادم على وكلاء يمكنك استخدامهم.",
   "mobile.workflow.step.task": "المهمة",
+  "mobile.workflow.step.newThread": "البدء في محادثة جديدة",
   "mobile.workflow.step.model": "النموذج",
   "mobile.workflow.step.defaultModel": "الإعداد الافتراضي للخادم",
   "mobile.workflow.step.modelsFailed": "تعذّر تحميل نماذج الخادم.",

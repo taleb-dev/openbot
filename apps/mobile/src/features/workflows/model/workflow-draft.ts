@@ -30,6 +30,7 @@ export interface WorkflowDraft {
   serverId: string;
   workflowId: string | null;
   baseRevision: number;
+  hostFormat: number;
   title: string;
   graph: WorkflowGraph;
   outline: WorkflowOutline | null;
@@ -58,6 +59,7 @@ export function draftFrom(serverId: string, detail: WorkflowDetail | null, title
     serverId,
     workflowId: detail?.summary.id ?? null,
     baseRevision: detail?.revision ?? 0,
+    hostFormat: detail?.hostFormat ?? 1,
     title: name,
     graph,
     outline,

@@ -145,6 +145,7 @@ export const messages = {
   "mobile.workflow.step.agentHint": "เอเจนต์ทำงานด้วยเอาต์พุตของขั้นตอนก่อนหน้า",
   "mobile.workflow.step.noAgents": "เซิร์ฟเวอร์นี้ไม่มีเอเจนต์ที่คุณใช้ได้",
   "mobile.workflow.step.task": "งาน",
+  "mobile.workflow.step.newThread": "เริ่มในเธรดใหม่",
   "mobile.workflow.step.model": "โมเดล",
   "mobile.workflow.step.defaultModel": "ค่าเริ่มต้นของเซิร์ฟเวอร์",
   "mobile.workflow.step.modelsFailed": "ไม่สามารถโหลดโมเดลของเซิร์ฟเวอร์ได้",

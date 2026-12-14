@@ -79,6 +79,7 @@ const WORKFLOW_NODE_REGISTRY: Readonly<Record<WorkflowNodeKind, WorkflowNodeSpec
   agent: {
     agentId: { runtime: true, id: "agent" },
     task: TEMPLATE,
+    newThread: RUNTIME,
     answer: RUNTIME,
   },
   llm: {

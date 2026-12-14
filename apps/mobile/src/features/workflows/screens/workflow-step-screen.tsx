@@ -1,6 +1,7 @@
 import {
   type AgentReasoningEffort,
   canAdministerServer,
+  WORKFLOW_AGENT_NEW_THREAD_FORMAT,
   type WorkflowNode,
   workflowReasoningEfforts,
 } from "@openbot/contracts/ipc";
@@ -18,7 +19,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/features/settings/components/settings-content";
-import { SettingsPicker } from "@/features/settings/components/settings-controls";
+import { SettingsPicker, SettingsSwitch } from "@/features/settings/components/settings-controls";
 import { AssetFields } from "@/features/workflows/components/workflow-asset-fields";
 import {
   SlackOutputFields,
@@ -90,6 +91,25 @@ function TextField({
       value={fieldText(node, name)}
       onChangeText={(value) => setFields(node.id, { [name]: value })}
     />
+  );
+}
+
+function AgentThreadSetting({ node }: { node: WorkflowNode }) {
+  const { t } = useText();
+  const { theme } = useUniwind();
+  const setFields = useWorkflowDraft((state) => state.setFields);
+  return (
+    <SettingsSection>
+      <SettingsRow>
+        <SettingsSwitch
+          label={t("mobile.workflow.step.newThread")}
+          value={node.fields.newThread === true}
+          disabled={node.locked === true}
+          dark={theme === "dark"}
+          onValueChange={(enabled) => setFields(node.id, { newThread: enabled || undefined })}
+        />
+      </SettingsRow>
+    </SettingsSection>
   );
 }
 
@@ -354,6 +374,7 @@ export function WorkflowStepScreen() {
             label={t("mobile.workflow.step.task")}
             placeholder={t("mobile.workflow.step.taskDefault")}
           />
+          {draft.hostFormat >= WORKFLOW_AGENT_NEW_THREAD_FORMAT ? <AgentThreadSetting node={node} /> : null}
         </>
       ) : null}
       {node.kind === "llm" ? (

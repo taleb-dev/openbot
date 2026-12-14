@@ -108,6 +108,7 @@ export const messages = {
   "workflow.agent.run": "단계 실행",
   "workflow.agent.task": "작업",
   "workflow.agent.taskPlaceholder": "에이전트가 할 일을 알려 주세요",
+  "workflow.agent.newThread": "새 스레드에서 시작",
   "workflow.agent.pill": "에이전트: {name}",
   "workflow.agent.choose": "에이전트 선택",
   "workflow.agent.removed": "에이전트 삭제됨",

@@ -411,6 +411,8 @@ process.stdout.on("error", (error) => {
   throw error;
 });
 const write = (message) => process.stdout.write(JSON.stringify(message) + "\\n");
+let threads = 0;
+let turns = 0;
 const answer = (message) => {
   switch (message.method) {
     case "initialize": return write({ id: message.id, result: {} });
@@ -420,6 +422,20 @@ const answer = (message) => {
     case "plugin/list": return write({ id: message.id, result: { marketplaces: [] } });
     case "config/read": return write({ id: message.id, result: { config: { mcp_servers: {} }, layers: [] } });
     case "config/batchWrite": return write({ id: message.id, result: {} });
+    case "thread/start": return write({ id: message.id, result: { thread: { id: "workflow-thread-" + (++threads), turns: [] } } });
+    case "thread/read":
+    case "thread/resume": return write({ id: message.id, result: { thread: { id: message.params.threadId, turns: [] } } });
+    case "thread/unsubscribe": return write({ id: message.id, result: { status: "Unsubscribed" } });
+    case "turn/start": {
+      const threadId = message.params.threadId;
+      const turnId = "workflow-turn-" + (++turns);
+      write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
+      write({ method: "turn/started", params: { threadId, turn: { id: turnId } } });
+      const item = { type: "agentMessage", id: "answer-" + turnId, text: "Reply from " + threadId, phase: "final_answer" };
+      write({ method: "item/completed", params: { threadId, turnId, item } });
+      write({ method: "turn/completed", params: { threadId, turn: { id: turnId, status: "completed" } } });
+      return;
+    }
     default: return write({ id: message.id, error: { code: -32601, message: "Method not found: " + message.method } });
   }
 };
@@ -509,19 +525,28 @@ async function startHost(): Promise<Host> {
       githubApp: () => null,
       delivery: (deliveryId) => {
         const agentId = deliveries.get(deliveryId);
-        if (agentId === undefined) return null;
+        if (agentId === undefined) {
+          const delivery = mailbox.getDelivery(deliveryId)?.delivery;
+          return delivery ? { status: delivery.status, turnId: delivery.turnId, error: delivery.error } : null;
+        }
         return agentId === failingAgent
           ? { status: "failed", turnId: null, error: "The agent step failed in the e2e." }
           : { status: "completed", turnId: `turn-${deliveryId}`, error: null };
       },
-      turnAnswer: () => LONG_ANSWER,
-      sendHandoff: ({ agentId, idempotencyKey, text, sourcePaths }) =>
-        Effect.sync(() => {
+      turnAnswer: (agentId, turnId) =>
+        turnId.startsWith("turn-delivery-")
+          ? LONG_ANSWER
+          : (database.readTurnAssistantMessages(agentId, turnId).findLast((message) => message.text)?.text ?? null),
+      sendHandoff: (input) => {
+        if (input.newThreadForStep) return agents.enqueueRoutineHandoff(input);
+        return Effect.sync(() => {
+          const { agentId, text, sourcePaths, idempotencyKey } = input;
           handoffs.push({ agentId, text, sourcePaths });
           const deliveryId = `delivery-${idempotencyKey}`;
           deliveries.set(deliveryId, agentId);
           return deliveryId;
-        }),
+        });
+      },
       filePath: (attachmentId) =>
         Effect.succeed(attachmentId === MISSING_FILE ? null : join(userData, "e2e-files", attachmentId)),
       stopDelivery: () => Effect.void,
@@ -3158,6 +3183,38 @@ try {
       };
     },
   );
+
+  await step("Agent steps can return answers from a new thread on each run", async () => {
+    const base = agentGraph(open);
+    const graph = {
+      ...base,
+      nodes: base.nodes.map((node) =>
+        node.kind === "agent"
+          ? { ...node, fields: { ...node.fields, task: "Reply in a new thread.", newThread: true } }
+          : node,
+      ),
+    };
+    const created = await ok(WORKFLOWS_ROUTES.create, ownerToken, { title: "Agent thread test", graph });
+    const workflowId = text(record(created.summary, "summary").id, "workflow id");
+    const run = async () => {
+      const started = await ok(WORKFLOWS_ROUTES.startRun, member, { workflowId, requestId: requestId() });
+      const runId = text(record(started.run, "run").id, "run id");
+      const agent = await settled(runId, "agent");
+      assert.equal(agent.status, "done", JSON.stringify(agent));
+      assert.match(agent.output ?? "", /^Reply from workflow-thread-/);
+      return agent.output;
+    };
+    const first = await run();
+    const second = await run();
+    assert.notEqual(first, second);
+    const { agents } = current();
+    const threads = agents.listTasks(open).tasks.filter((task) => task.title === "Agent thread test");
+    assert.equal(threads.length, 2);
+    const replies = threads.flatMap((task) => agents.readTask(open, task.id).messages.map((message) => message.text));
+    assert.ok(replies.includes(first ?? "") && replies.includes(second ?? ""));
+    const main = await runCauseEffect(agents.readConversation(open));
+    assert.ok(main.messages.every((message) => message.text !== first && message.text !== second));
+  });
 
   await step(
     "step settings: the host advertises workflows-step-settings-v1 to a protocol 10 peer; a member reads the settings and inputs of each attempt, and not those of a hidden agent",

@@ -148,6 +148,7 @@ export const messages = {
   "mobile.workflow.step.agentHint": "Ajan, görevi önceki adımın çıktısıyla yapar.",
   "mobile.workflow.step.noAgents": "Bu sunucuda kullanabileceğiniz ajan yok.",
   "mobile.workflow.step.task": "Görev",
+  "mobile.workflow.step.newThread": "Yeni bir konuşmada başlat",
   "mobile.workflow.step.model": "Model",
   "mobile.workflow.step.defaultModel": "Sunucu varsayılanı",
   "mobile.workflow.step.modelsFailed": "Sunucunun modelleri yüklenemedi.",

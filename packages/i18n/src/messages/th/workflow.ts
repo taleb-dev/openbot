@@ -110,6 +110,7 @@ export const messages = {
   "workflow.agent.run": "เรียกใช้ขั้นตอน",
   "workflow.agent.task": "งาน",
   "workflow.agent.taskPlaceholder": "บอกเอเจนต์ว่าต้องทำอะไร",
+  "workflow.agent.newThread": "เริ่มในเธรดใหม่",
   "workflow.agent.pill": "เอเจนต์: {name}",
   "workflow.agent.choose": "เลือกเอเจนต์",
   "workflow.agent.removed": "นำเอเจนต์ออกแล้ว",

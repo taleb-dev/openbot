@@ -148,6 +148,7 @@ export const messages = {
   "mobile.workflow.step.agentHint": "De agent voert de taak uit met de uitvoer van de stap ervoor.",
   "mobile.workflow.step.noAgents": "Deze server heeft geen agents die je kunt gebruiken.",
   "mobile.workflow.step.task": "Taak",
+  "mobile.workflow.step.newThread": "Start in een nieuwe thread",
   "mobile.workflow.step.model": "Model",
   "mobile.workflow.step.defaultModel": "Standaard van server",
   "mobile.workflow.step.modelsFailed": "Kan de modellen van de server niet laden.",

@@ -148,6 +148,7 @@ export const messages = {
   "mobile.workflow.step.agentHint": "Der Agent erledigt die Aufgabe mit der Ausgabe des vorherigen Schritts.",
   "mobile.workflow.step.noAgents": "Dieser Server hat keine Agenten, die du nutzen kannst.",
   "mobile.workflow.step.task": "Aufgabe",
+  "mobile.workflow.step.newThread": "In neuem Thread starten",
   "mobile.workflow.step.model": "Modell",
   "mobile.workflow.step.defaultModel": "Server-Standard",
   "mobile.workflow.step.modelsFailed": "Die Modelle des Servers konnten nicht geladen werden.",

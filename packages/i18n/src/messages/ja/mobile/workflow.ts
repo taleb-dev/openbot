@@ -151,6 +151,7 @@ export const messages = {
   "mobile.workflow.step.agentHint": "エージェントは前のステップの出力を使ってタスクを実行します。",
   "mobile.workflow.step.noAgents": "このサーバーには使用できるエージェントがありません。",
   "mobile.workflow.step.task": "タスク",
+  "mobile.workflow.step.newThread": "新しいスレッドで開始",
   "mobile.workflow.step.model": "モデル",
   "mobile.workflow.step.defaultModel": "サーバーのデフォルト",
   "mobile.workflow.step.modelsFailed": "サーバーのモデルを読み込めませんでした。",

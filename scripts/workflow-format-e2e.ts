@@ -459,6 +459,16 @@ const FIXTURES: Fixture[] = [
     steps: { answer: "done", mail: "done" },
     posts: ["email"],
   },
+  {
+    title: "Agent step in a new thread",
+    pr: "workflow agent new thread",
+    format: 6,
+    graph: graphOf(
+      [TRIGGER, node("writer", "agent", 300, { agentId: AGENT_A, task: "Write a note.", newThread: true })],
+      [edge("start", "writer")],
+    ),
+    steps: { writer: "done" },
+  },
 ];
 
 const LINKED_TITLES = ["Discord, Telegram and Slack", "Email"];

@@ -145,6 +145,7 @@ export const messages = {
   "mobile.workflow.step.agentHint": "助手会用上一步的输出完成任务。",
   "mobile.workflow.step.noAgents": "该服务器上没有你可以使用的助手。",
   "mobile.workflow.step.task": "任务",
+  "mobile.workflow.step.newThread": "在新话题中启动",
   "mobile.workflow.step.model": "模型",
   "mobile.workflow.step.defaultModel": "服务器默认",
   "mobile.workflow.step.modelsFailed": "无法加载服务器的模型。",

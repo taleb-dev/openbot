@@ -17,7 +17,8 @@ import {
 } from "./ipc-workflows";
 import { type DynamicRecord, isDynamicRecord, isOneOf } from "./runtime-values";
 
-export const WORKFLOW_FORMAT = 5;
+export const WORKFLOW_AGENT_NEW_THREAD_FORMAT = 6;
+export const WORKFLOW_FORMAT = WORKFLOW_AGENT_NEW_THREAD_FORMAT;
 
 interface WorkflowFormatRule {
   readonly since: number;
@@ -63,6 +64,10 @@ const WORKFLOW_FORMAT_RULES: readonly WorkflowFormatRule[] = [
   },
   { since: WORKFLOW_ASSET_CLIPS_FORMAT, uses: (graph) => graph.nodes.some(isClipAsset) },
   { since: WORKFLOW_EMAIL_FORMAT, uses: (graph) => graph.nodes.some(usesEmail) },
+  {
+    since: WORKFLOW_AGENT_NEW_THREAD_FORMAT,
+    uses: (graph) => graph.nodes.some((node) => node.kind === "agent" && node.fields.newThread === true),
+  },
 ];
 
 export function workflowGraphFormat(graph: WorkflowGraph): number {

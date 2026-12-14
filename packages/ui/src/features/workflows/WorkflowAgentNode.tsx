@@ -1,6 +1,7 @@
 import { ProviderLogo } from "@openbot/brand";
+import { WORKFLOW_AGENT_NEW_THREAD_FORMAT } from "@openbot/contracts/ipc";
 import type { AppTextKey } from "@openbot/i18n";
-import { Bot, Button, buttonVariants, ChevronDown, DropdownMenu, Play, TriangleAlert } from "@openbot/ui";
+import { Bot, Button, buttonVariants, ChevronDown, DropdownMenu, Play, SwitchField, TriangleAlert } from "@openbot/ui";
 import { Show, untrack } from "solid-js";
 import type { AgentProfile } from "../../data";
 import { useText } from "../../text";
@@ -13,6 +14,7 @@ import type { WorkflowCatalogs } from "./workflow-model";
 import { modelOption } from "./workflow-model-pills";
 import { NameField } from "./workflow-name-field";
 import {
+  asBoolean,
   asString,
   Field,
   NodeShell,
@@ -129,7 +131,9 @@ export function AgentNode(props: { id: string; agentId?: string; task?: string }
     "task",
     untrack(() => props.task ?? ""),
   );
+  const [newThread, setNewThread] = useField(() => props.id, "newThread", false, asBoolean);
   const [locked, setLocked] = useLocked(() => props.id);
+  const supportsNewThread = () => (board.features()?.format ?? 1) >= WORKFLOW_AGENT_NEW_THREAD_FORMAT;
   const run = useStepRun(untrack(() => props.id));
   const runReason = (): AppTextKey | undefined => {
     if (locked()) return "workflow.node.reason.locked";
@@ -190,6 +194,17 @@ export function AgentNode(props: { id: string; agentId?: string; task?: string }
           <Show when={agent()}>{(found) => <AgentModel agent={found()} />}</Show>
         </div>
       </Field>
+      <Show when={supportsNewThread()}>
+        <Field>
+          <SwitchField
+            label={t("workflow.agent.newThread")}
+            checked={newThread()}
+            disabled={locked()}
+            size="sm"
+            onChange={setNewThread}
+          />
+        </Field>
+      </Show>
       <AnswerProblems id={props.id} />
       <ResultField id={props.id} running={run.running()} />
     </NodeShell>

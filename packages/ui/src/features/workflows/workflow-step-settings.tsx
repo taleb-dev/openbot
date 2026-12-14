@@ -59,6 +59,12 @@ function settingLines(
         );
       case "task":
         return line(key, t("workflow.agent.task"), value, true);
+      case "newThread":
+        return line(
+          key,
+          t("workflow.agent.newThread"),
+          t(settings.newThread === true ? "settings.agentDefaults.on" : "settings.agentDefaults.off"),
+        );
       case "model":
         return line(
           key,

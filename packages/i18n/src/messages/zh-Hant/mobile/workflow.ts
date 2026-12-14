@@ -146,6 +146,7 @@ export const messages = {
   "mobile.workflow.step.agentHint": "助手會用上一步的輸出完成任務。",
   "mobile.workflow.step.noAgents": "該伺服器上沒有你可以使用的助手。",
   "mobile.workflow.step.task": "任務",
+  "mobile.workflow.step.newThread": "在新討論串中啟動",
   "mobile.workflow.step.model": "模型",
   "mobile.workflow.step.defaultModel": "伺服器預設",
   "mobile.workflow.step.modelsFailed": "無法載入伺服器的模型。",

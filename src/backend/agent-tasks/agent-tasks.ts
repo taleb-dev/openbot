@@ -268,6 +268,19 @@ export class AgentTasks implements TaskLanes {
     return task;
   }
 
+  workflowStepThread(agentId: string, stepId: string, title: string): AgentThreadRecord {
+    const threadId = `openbot-thread-workflow-step-${stepId}`;
+    if (this.#store.task(threadId)) return this.requireOpen(agentId, threadId);
+    this.#requireRoom(agentId);
+    const thread = this.#store.create(
+      { agentId, origin: "user", title: taskTitle(title) || stepId, titleSource: "auto" },
+      threadId,
+    );
+    this.#conversation.registerTaskThread(agentId, thread.threadId);
+    this.changed(agentId);
+    return thread;
+  }
+
   routineThread(agentId: string, routineId: string, routineName: string): AgentThreadRecord | null {
     const existing = this.#store.threadForRoutine(agentId, routineId);
     const title = taskTitle(routineName);

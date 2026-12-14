@@ -145,6 +145,7 @@ export const messages = defineMessages("mobile.workflow", {
   "mobile.workflow.step.agentHint": "The agent does the task with the output of the step before it.",
   "mobile.workflow.step.noAgents": "This server has no agents that you can use.",
   "mobile.workflow.step.task": "Task",
+  "mobile.workflow.step.newThread": "Run in a new thread",
   "mobile.workflow.step.model": "Model",
   "mobile.workflow.step.defaultModel": "Server default",
   "mobile.workflow.step.modelsFailed": "Could not load the models of the server.",

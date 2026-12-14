@@ -328,6 +328,7 @@ export interface WorkflowsDependencies {
     text: string;
     sourcePaths: readonly string[];
     idempotencyKey: string;
+    newThreadForStep?: string;
   }): Effect.Effect<string, { readonly cause: unknown }>;
   filePath?: (attachmentId: string) => Effect.Effect<string | null, { readonly cause: unknown }>;
   stopDelivery(agentId: string, deliveryId: string): Effect.Effect<void, { readonly cause: unknown }>;
@@ -557,6 +558,7 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
               text: agentHandoffText(step.input, sourcePaths.length),
               sourcePaths,
               idempotencyKey: `workflow-step:${step.id}`,
+              ...(step.settings?.newThread === true ? { newThreadForStep: step.id } : {}),
             })
             .pipe(Effect.exit);
           if (Exit.isSuccess(sent)) {
@@ -590,6 +592,7 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
               text,
               sourcePaths: [],
               idempotencyKey: `workflow-step:${step.id}:answer`,
+              ...(step.settings?.newThread === true ? { newThreadForStep: step.id } : {}),
             })
             .pipe(Effect.option);
           if (Option.isNone(sent)) return "failed" as const;

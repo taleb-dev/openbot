@@ -376,8 +376,7 @@ export class AgentThreadStore {
     return created;
   }
 
-  create(input: AgentThreadInput): AgentThreadRecord {
-    const threadId = `openbot-thread-${randomUUID()}`;
+  create(input: AgentThreadInput, threadId = `openbot-thread-${randomUUID()}`): AgentThreadRecord {
     this.#database.dispatch(
       `agent-thread:${threadId}`,
       [

@@ -146,6 +146,7 @@ export const messages = {
   "mobile.workflow.step.agentHint": "הסוכן מבצע את המשימה עם הפלט של השלב שלפניו.",
   "mobile.workflow.step.noAgents": "בשרת הזה אין סוכנים שאפשר להשתמש בהם.",
   "mobile.workflow.step.task": "משימה",
+  "mobile.workflow.step.newThread": "התחלה בשרשור חדש",
   "mobile.workflow.step.model": "מודל",
   "mobile.workflow.step.defaultModel": "ברירת המחדל של השרת",
   "mobile.workflow.step.modelsFailed": "לא ניתן לטעון את המודלים של השרת.",

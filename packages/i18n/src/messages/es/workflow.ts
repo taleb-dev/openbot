@@ -111,6 +111,7 @@ export const messages = {
   "workflow.agent.run": "Ejecutar paso",
   "workflow.agent.task": "Tarea",
   "workflow.agent.taskPlaceholder": "Dile al agente qué hacer",
+  "workflow.agent.newThread": "Iniciar en un hilo nuevo",
   "workflow.agent.pill": "Agente: {name}",
   "workflow.agent.choose": "Elegir agente",
   "workflow.agent.removed": "Agente eliminado",

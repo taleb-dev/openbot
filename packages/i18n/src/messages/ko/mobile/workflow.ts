@@ -146,6 +146,7 @@ export const messages = {
   "mobile.workflow.step.agentHint": "에이전트가 이전 단계의 출력으로 작업을 수행해요.",
   "mobile.workflow.step.noAgents": "이 서버에는 사용할 수 있는 에이전트가 없어요.",
   "mobile.workflow.step.task": "작업",
+  "mobile.workflow.step.newThread": "새 스레드에서 시작",
   "mobile.workflow.step.model": "모델",
   "mobile.workflow.step.defaultModel": "서버 기본값",
   "mobile.workflow.step.modelsFailed": "서버의 모델을 불러올 수 없어요.",

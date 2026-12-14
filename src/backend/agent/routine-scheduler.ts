@@ -1090,6 +1090,7 @@ export class RoutineScheduler implements RoutineDueSource {
       text: string;
       sourcePaths?: readonly string[];
       idempotencyKey: string;
+      openTask?: () => { taskId: string };
     },
   ) {
     const agent = yield* routineStep(() => {
@@ -1099,6 +1100,7 @@ export class RoutineScheduler implements RoutineDueSource {
     });
     const validateRecipient = yield* routineStep(() => this.#mailbox.prepareDelivery([agent.id]));
     yield* routineStep(validateRecipient);
+    const task = yield* routineStep(() => input.openTask?.());
     const receipt = yield* this.#mailbox
       .enqueue({
         sender: {
@@ -1112,6 +1114,7 @@ export class RoutineScheduler implements RoutineDueSource {
         text: input.text,
         draftIds: [],
         sourcePaths: [...(input.sourcePaths ?? [])],
+        ...(task ? { taskId: task.taskId } : {}),
         replyToMessageId: null,
         idempotencyKey: input.idempotencyKey,
       })
@@ -1120,10 +1123,12 @@ export class RoutineScheduler implements RoutineDueSource {
     if (!deliveryId)
       return yield* new RoutineOperationFailed({ cause: new Error("Unable to create the routine handoff delivery.") });
     yield* routineStep(() => {
-      const snapshot = this.#conversation.ensureSnapshot(agent.id, agent.threadId);
-      this.#hooks.syncMailboxMessages(snapshot);
-      this.#hooks.emit({ type: "agents-changed", agents: this.#hooks.listAgents() });
-      this.#conversation.emitConversation(snapshot);
+      if (!task) {
+        const snapshot = this.#conversation.ensureSnapshot(agent.id, agent.threadId);
+        this.#hooks.syncMailboxMessages(snapshot);
+        this.#hooks.emit({ type: "agents-changed", agents: this.#hooks.listAgents() });
+        this.#conversation.emitConversation(snapshot);
+      }
       this.#hooks.emitQueue(agent.id);
       this.#hooks.scheduleDrain(agent.id);
     });

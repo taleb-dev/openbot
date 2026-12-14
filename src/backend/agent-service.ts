@@ -3154,9 +3154,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     text: string;
     sourcePaths?: readonly string[];
     idempotencyKey: string;
+    newThreadForStep?: string;
   }): Effect.Effect<string, AgentLifecycleFailed> {
+    const stepId = input.newThreadForStep;
     return this.#routines
-      .enqueueHandoff(input)
+      .enqueueHandoff({
+        ...input,
+        ...(stepId
+          ? { openTask: () => this.#tasks.workflowStepThread(input.agentId, stepId, input.run.routineName) }
+          : {}),
+      })
       .pipe(
         Effect.mapError(
           (failure) => new AgentLifecycleFailed({ operation: "enqueueRoutineHandoff", cause: failure.cause }),
