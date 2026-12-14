@@ -415,7 +415,12 @@ import {
   type ImportHistoryThreadInput,
 } from "./agent-history-transfer";
 import type { AgentStore } from "./agent-store";
-import { type AgentTaskBranchFailed, AgentTasks, type ShownTaskReport } from "./agent-tasks/agent-tasks";
+import {
+  type AgentTaskBranchFailed,
+  AgentTasks,
+  type ShownTaskReport,
+  workflowStepThreadId,
+} from "./agent-tasks/agent-tasks";
 import { type AgentThreadRecord, AgentThreadStore } from "./agent-threads/agent-thread-store";
 import { AgentWaitStore } from "./agent-waits/agent-wait-store";
 import { AgentWaits } from "./agent-waits/agent-waits";
@@ -484,7 +489,7 @@ import { WorkflowMediaCatalogCache } from "./workflows/media-catalog";
 import { generateSunraMedia, readSunraCredits, SUNRA_MCP_HOST } from "./workflows/sunra-media";
 import type { WorkflowTools } from "./workflows/workflow-tools";
 import { type MediaImageRole, type MediaPictureRole, mediaInputText } from "./workflows/workflow-walk";
-import type { WorkflowRunEnd } from "./workflows/workflows";
+import type { WorkflowRunEnd, WorkflowThreadCleanup } from "./workflows/workflows";
 import {
   listWorkspaceDirectory,
   type ResolvedSharedFile,
@@ -3170,6 +3175,28 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ),
       );
   }
+
+  readonly cleanupWorkflowThread = Effect.fn("AgentService.cleanupWorkflowThread")(function* (
+    this: AgentService,
+    { agentId, stepId, action }: WorkflowThreadCleanup,
+  ): Effect.fn.Return<void, AgentLifecycleFailed> {
+    const taskId = workflowStepThreadId(stepId);
+    const task = yield* lifecycleStep("find workflow thread", () => {
+      if (!this.#tasks.has(agentId, taskId)) return null;
+      const found = this.#tasks.require(agentId, taskId);
+      if (action === "archive" && found.closedAt !== null) return null;
+      if (
+        this.#conversation.loadedExecutionSnapshot(found.threadId)?.activeTurnId ||
+        this.#mailbox.taskBusy(agentId, taskId) ||
+        this.#mailbox.queuedTaskMessages(agentId, taskId).length > 0
+      )
+        throw new Error(sourceText("error.backend.threadStillRunning"));
+      return found;
+    });
+    if (!task) return;
+    if (action === "archive") yield* this.closeTask({ agentId, taskId });
+    else yield* this.deleteTask({ agentId, taskId });
+  }).bind(this);
 
   readonly runRoutineFromAutomation = Effect.fn("AgentService.runRoutineFromAutomation")(function* (
     this: AgentService,

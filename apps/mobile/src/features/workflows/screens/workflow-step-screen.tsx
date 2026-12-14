@@ -2,8 +2,12 @@ import {
   type AgentReasoningEffort,
   canAdministerServer,
   WORKFLOW_AGENT_NEW_THREAD_FORMAT,
+  WORKFLOW_AGENT_THREAD_RETENTION_FORMAT,
+  WORKFLOW_THREAD_RETENTIONS,
   type WorkflowNode,
+  type WorkflowThreadRetention,
   workflowReasoningEfforts,
+  workflowThreadRetention,
 } from "@openbot/contracts/ipc";
 import type { MobileTextKey } from "@openbot/i18n/mobile";
 import { useQuery } from "@tanstack/react-query";
@@ -94,21 +98,46 @@ function TextField({
   );
 }
 
-function AgentThreadSetting({ node }: { node: WorkflowNode }) {
+function AgentThreadSetting({ node, hostFormat }: { node: WorkflowNode; hostFormat: number }) {
   const { t } = useText();
   const { theme } = useUniwind();
   const setFields = useWorkflowDraft((state) => state.setFields);
+  const enabled = node.fields.newThread === true;
+  const showRetention = enabled && hostFormat >= WORKFLOW_AGENT_THREAD_RETENTION_FORMAT;
+  const retention = workflowThreadRetention(node.fields.threadRetention);
+  const labels = {
+    keep: "mobile.workflow.step.threadKeep",
+    archive: "mobile.workflow.step.threadArchive",
+    delete: "mobile.workflow.step.threadDelete",
+  } as const satisfies Record<WorkflowThreadRetention, MobileTextKey>;
   return (
-    <SettingsSection>
+    <SettingsSection
+      footer={showRetention && retention === "delete" ? t("mobile.workflow.step.threadDeleteNote") : undefined}
+    >
       <SettingsRow>
         <SettingsSwitch
           label={t("mobile.workflow.step.newThread")}
-          value={node.fields.newThread === true}
+          value={enabled}
           disabled={node.locked === true}
           dark={theme === "dark"}
-          onValueChange={(enabled) => setFields(node.id, { newThread: enabled || undefined })}
+          onValueChange={(next) =>
+            setFields(node.id, next ? { newThread: true } : { newThread: undefined, threadRetention: undefined })
+          }
         />
       </SettingsRow>
+      {showRetention ? (
+        <SettingsRow>
+          <Typography.Paragraph>{t("mobile.workflow.step.threadRetention")}</Typography.Paragraph>
+          <SettingsPicker
+            value={retention}
+            enabled={!node.locked}
+            dark={theme === "dark"}
+            label={t("mobile.workflow.step.threadRetention")}
+            options={WORKFLOW_THREAD_RETENTIONS.map((value) => ({ value, label: t(labels[value]) }))}
+            onChange={(value) => setFields(node.id, { threadRetention: value === "keep" ? undefined : value })}
+          />
+        </SettingsRow>
+      ) : null}
     </SettingsSection>
   );
 }
@@ -374,7 +403,9 @@ export function WorkflowStepScreen() {
             label={t("mobile.workflow.step.task")}
             placeholder={t("mobile.workflow.step.taskDefault")}
           />
-          {draft.hostFormat >= WORKFLOW_AGENT_NEW_THREAD_FORMAT ? <AgentThreadSetting node={node} /> : null}
+          {draft.hostFormat >= WORKFLOW_AGENT_NEW_THREAD_FORMAT ? (
+            <AgentThreadSetting node={node} hostFormat={draft.hostFormat} />
+          ) : null}
         </>
       ) : null}
       {node.kind === "llm" ? (

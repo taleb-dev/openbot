@@ -26,6 +26,12 @@ import {
 import { isDynamicRecord, isOneOf, isString } from "./runtime-values";
 
 export type WorkflowIdKind = "agent" | "channel" | "connection" | "place" | "file" | "account";
+export const WORKFLOW_THREAD_RETENTIONS = ["keep", "archive", "delete"] as const;
+export type WorkflowThreadRetention = (typeof WORKFLOW_THREAD_RETENTIONS)[number];
+
+export function workflowThreadRetention(value: unknown): WorkflowThreadRetention {
+  return isOneOf(WORKFLOW_THREAD_RETENTIONS, value) ? value : "keep";
+}
 
 interface WorkflowFieldSpec {
   readonly runtime?: true;
@@ -80,6 +86,7 @@ const WORKFLOW_NODE_REGISTRY: Readonly<Record<WorkflowNodeKind, WorkflowNodeSpec
     agentId: { runtime: true, id: "agent" },
     task: TEMPLATE,
     newThread: RUNTIME,
+    threadRetention: { runtime: true, values: WORKFLOW_THREAD_RETENTIONS },
     answer: RUNTIME,
   },
   llm: {

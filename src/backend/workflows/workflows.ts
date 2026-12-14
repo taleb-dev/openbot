@@ -47,6 +47,7 @@ import {
   type WorkflowStep,
   type WorkflowStepSettings,
   type WorkflowSummary,
+  type WorkflowThreadRetention,
   type WorkflowVersion,
   type WorkflowVersionInput,
   workflowAnswerFieldsOf,
@@ -57,6 +58,7 @@ import {
   workflowMediaKind,
   workflowMediaModel,
   workflowMediaSpecs,
+  workflowThreadRetention,
 } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isOneOf } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
@@ -306,6 +308,12 @@ export interface WorkflowRunEnd {
   stepKinds: WorkflowNodeKind[];
 }
 
+export interface WorkflowThreadCleanup {
+  agentId: string;
+  stepId: string;
+  action: Exclude<WorkflowThreadRetention, "keep">;
+}
+
 type WorkflowToolAnswer =
   | { kind: "none" }
   | { kind: "several" }
@@ -330,6 +338,7 @@ export interface WorkflowsDependencies {
     idempotencyKey: string;
     newThreadForStep?: string;
   }): Effect.Effect<string, { readonly cause: unknown }>;
+  cleanupThread?: (input: WorkflowThreadCleanup) => Effect.Effect<void, { readonly cause: unknown }>;
   filePath?: (attachmentId: string) => Effect.Effect<string | null, { readonly cause: unknown }>;
   stopDelivery(agentId: string, deliveryId: string): Effect.Effect<void, { readonly cause: unknown }>;
   generateText(request: WorkflowTextRequest): Effect.Effect<string, { readonly message: string }>;
@@ -1492,7 +1501,7 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
 
         const advance = Effect.fn("Workflows.advance")(function* (runId: string) {
           const run = runs.run(runId);
-          if (!run) return;
+          if (!run || !isOpenRun(run)) return;
           const nodes = new Map(run.graph.nodes.map((node) => [node.id, node]));
           let latest = latestSteps(run.id);
           if (run.status !== "stopping") {
@@ -1539,6 +1548,24 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
                   : ends.some((step) => step.status === "stopped")
                     ? "stopped"
                     : "done";
+          if (status === "done" && dependencies.cleanupThread) {
+            for (const step of runs.steps(run.id)) {
+              if (step.kind !== "agent" || !step.agentId || step.settings?.newThread !== true) continue;
+              const action = workflowThreadRetention(step.settings.threadRetention);
+              if (action === "keep") continue;
+              yield* dependencies.cleanupThread({ agentId: step.agentId, stepId: step.id, action }).pipe(
+                Effect.catch((failure) =>
+                  Effect.sync(() =>
+                    logger.warn("A completed workflow could not clean up its agent thread.", {
+                      stepId: step.id,
+                      action,
+                      cause: String(failure.cause),
+                    }),
+                  ),
+                ),
+              );
+            }
+          }
           const endedAt = now();
           if (!runs.setRunStatus(run.id, status, null, endedAt)) return;
           changed(run.workflowId);

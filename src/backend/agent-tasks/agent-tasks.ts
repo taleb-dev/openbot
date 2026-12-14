@@ -155,6 +155,10 @@ export interface AgentTasksOptions {
   hooks: AgentTasksHooks;
 }
 
+export function workflowStepThreadId(stepId: string): string {
+  return `openbot-thread-workflow-step-${stepId}`;
+}
+
 export class AgentTasks implements TaskLanes {
   readonly #store: AgentThreadStore;
   readonly #mailbox: MailboxStore;
@@ -269,7 +273,7 @@ export class AgentTasks implements TaskLanes {
   }
 
   workflowStepThread(agentId: string, stepId: string, title: string): AgentThreadRecord {
-    const threadId = `openbot-thread-workflow-step-${stepId}`;
+    const threadId = workflowStepThreadId(stepId);
     if (this.#store.task(threadId)) return this.requireOpen(agentId, threadId);
     this.#requireRoom(agentId);
     const thread = this.#store.create(

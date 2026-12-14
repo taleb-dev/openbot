@@ -1,5 +1,11 @@
 import { ProviderLogo } from "@openbot/brand";
-import { WORKFLOW_AGENT_NEW_THREAD_FORMAT } from "@openbot/contracts/ipc";
+import {
+  WORKFLOW_AGENT_NEW_THREAD_FORMAT,
+  WORKFLOW_AGENT_THREAD_RETENTION_FORMAT,
+  WORKFLOW_THREAD_RETENTIONS,
+  type WorkflowThreadRetention,
+  workflowThreadRetention,
+} from "@openbot/contracts/ipc";
 import type { AppTextKey } from "@openbot/i18n";
 import { Bot, Button, buttonVariants, ChevronDown, DropdownMenu, Play, SwitchField, TriangleAlert } from "@openbot/ui";
 import { Show, untrack } from "solid-js";
@@ -134,6 +140,13 @@ export function AgentNode(props: { id: string; agentId?: string; task?: string }
   const [newThread, setNewThread] = useField(() => props.id, "newThread", false, asBoolean);
   const [locked, setLocked] = useLocked(() => props.id);
   const supportsNewThread = () => (board.features()?.format ?? 1) >= WORKFLOW_AGENT_NEW_THREAD_FORMAT;
+  const supportsRetention = () => (board.features()?.format ?? 1) >= WORKFLOW_AGENT_THREAD_RETENTION_FORMAT;
+  const retention = () => workflowThreadRetention(board.field(props.id, "threadRetention"));
+  const retentionLabels = {
+    keep: "workflow.agent.threadKeep",
+    archive: "workflow.agent.threadArchive",
+    delete: "workflow.agent.threadDelete",
+  } as const satisfies Record<WorkflowThreadRetention, AppTextKey>;
   const run = useStepRun(untrack(() => props.id));
   const runReason = (): AppTextKey | undefined => {
     if (locked()) return "workflow.node.reason.locked";
@@ -201,8 +214,40 @@ export function AgentNode(props: { id: string; agentId?: string; task?: string }
             checked={newThread()}
             disabled={locked()}
             size="sm"
-            onChange={setNewThread}
+            onChange={(enabled) => {
+              if (!enabled && supportsRetention() && retention() !== "keep") {
+                board.setFields(props.id, { newThread: false, threadRetention: "keep" });
+              } else setNewThread(enabled);
+            }}
           />
+          <Show when={newThread() && supportsRetention()}>
+            <div class="flex flex-wrap items-center gap-2 text-sm">
+              <span>{t("workflow.agent.threadRetention")}</span>
+              <DropdownMenu.Root placement="bottom-start" gutter={6}>
+                <DropdownMenu.Trigger
+                  class={`${buttonVariants({ variant: "ghost", size: "xs" })} wfn-pill`}
+                  aria-label={`${t("workflow.agent.threadRetention")}. ${t(retentionLabels[retention()])}`}
+                  disabled={locked()}
+                >
+                  {t(retentionLabels[retention()])}
+                  <ChevronDown aria-hidden="true" />
+                </DropdownMenu.Trigger>
+                <PickerMenu
+                  label={t("workflow.agent.threadRetention")}
+                  groups={[
+                    {
+                      options: WORKFLOW_THREAD_RETENTIONS.map((value) => ({ value, label: t(retentionLabels[value]) })),
+                    },
+                  ]}
+                  value={retention()}
+                  onSelect={(value) => board.setField(props.id, "threadRetention", value)}
+                />
+              </DropdownMenu.Root>
+            </div>
+            <Show when={retention() === "delete"}>
+              <small>{t("workflow.agent.threadDeleteNote")}</small>
+            </Show>
+          </Show>
         </Field>
       </Show>
       <AnswerProblems id={props.id} />

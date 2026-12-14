@@ -1,6 +1,6 @@
 import { workflowAnswerSources, workflowNodeAnswerNames } from "./ipc-workflow-answers";
 import { WORKFLOW_EMAIL_FORMAT } from "./ipc-workflow-email";
-import { workflowNodeHasUnknownValue } from "./ipc-workflow-nodes";
+import { WORKFLOW_THREAD_RETENTIONS, workflowNodeHasUnknownValue } from "./ipc-workflow-nodes";
 import { WORKFLOW_TRIGGER_FIELDS_FORMAT } from "./ipc-workflow-trigger-fields";
 import {
   isWorkflowFormat,
@@ -18,7 +18,8 @@ import {
 import { type DynamicRecord, isDynamicRecord, isOneOf } from "./runtime-values";
 
 export const WORKFLOW_AGENT_NEW_THREAD_FORMAT = 6;
-export const WORKFLOW_FORMAT = WORKFLOW_AGENT_NEW_THREAD_FORMAT;
+export const WORKFLOW_AGENT_THREAD_RETENTION_FORMAT = 7;
+export const WORKFLOW_FORMAT = WORKFLOW_AGENT_THREAD_RETENTION_FORMAT;
 
 interface WorkflowFormatRule {
   readonly since: number;
@@ -67,6 +68,13 @@ const WORKFLOW_FORMAT_RULES: readonly WorkflowFormatRule[] = [
   {
     since: WORKFLOW_AGENT_NEW_THREAD_FORMAT,
     uses: (graph) => graph.nodes.some((node) => node.kind === "agent" && node.fields.newThread === true),
+  },
+  {
+    since: WORKFLOW_AGENT_THREAD_RETENTION_FORMAT,
+    uses: (graph) =>
+      graph.nodes.some(
+        (node) => node.kind === "agent" && isOneOf(WORKFLOW_THREAD_RETENTIONS, node.fields.threadRetention),
+      ),
   },
 ];
 

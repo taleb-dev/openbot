@@ -6,6 +6,7 @@ import {
   type WorkflowStepSettings,
   type WorkflowStepSource,
   workflowMediaOptions,
+  workflowThreadRetention,
 } from "@openbot/contracts/ipc";
 import type { AppTranslate } from "@openbot/i18n";
 import { Button, CopyButton, Popover, Skeleton, SlidersHorizontal } from "@openbot/ui";
@@ -65,6 +66,15 @@ function settingLines(
           t("workflow.agent.newThread"),
           t(settings.newThread === true ? "settings.agentDefaults.on" : "settings.agentDefaults.off"),
         );
+      case "threadRetention": {
+        if (settings.newThread !== true) return [];
+        const labels = {
+          keep: "workflow.agent.threadKeep",
+          archive: "workflow.agent.threadArchive",
+          delete: "workflow.agent.threadDelete",
+        } as const;
+        return line(key, t("workflow.agent.threadRetention"), t(labels[workflowThreadRetention(value)]));
+      }
       case "model":
         return line(
           key,

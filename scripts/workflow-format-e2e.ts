@@ -469,6 +469,24 @@ const FIXTURES: Fixture[] = [
     ),
     steps: { writer: "done" },
   },
+  {
+    title: "Agent step archives its thread after the workflow",
+    pr: "workflow agent thread retention",
+    format: 7,
+    graph: graphOf(
+      [
+        TRIGGER,
+        node("writer", "agent", 300, {
+          agentId: AGENT_A,
+          task: "Write a note.",
+          newThread: true,
+          threadRetention: "archive",
+        }),
+      ],
+      [edge("start", "writer")],
+    ),
+    steps: { writer: "done" },
+  },
 ];
 
 const LINKED_TITLES = ["Discord, Telegram and Slack", "Email"];

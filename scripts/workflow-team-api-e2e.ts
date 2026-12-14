@@ -547,6 +547,7 @@ async function startHost(): Promise<Host> {
           return deliveryId;
         });
       },
+      cleanupThread: agents.cleanupWorkflowThread,
       filePath: (attachmentId) =>
         Effect.succeed(attachmentId === MISSING_FILE ? null : join(userData, "e2e-files", attachmentId)),
       stopDelivery: () => Effect.void,
@@ -3214,6 +3215,50 @@ try {
     assert.ok(replies.includes(first ?? "") && replies.includes(second ?? ""));
     const main = await runCauseEffect(agents.readConversation(open));
     assert.ok(main.messages.every((message) => message.text !== first && message.text !== second));
+  });
+
+  await step("Workflow thread cleanup waits for a successful run and preserves its output", async () => {
+    const { agents, workflows } = current();
+    const begin = async (action: "archive" | "delete", stop = false) => {
+      const title = `Agent thread ${action}${stop ? " stopped" : ""}`;
+      const base = agentGraph(open);
+      const graph = withOutput(
+        {
+          ...base,
+          nodes: base.nodes.map((node) =>
+            node.kind === "agent"
+              ? {
+                  ...node,
+                  fields: { ...node.fields, task: "Reply in a new thread.", newThread: true, threadRetention: action },
+                }
+              : node,
+          ),
+        },
+        { id: "approval", kind: "approval", at: at(600), fields: { question: "Finish the workflow?" } },
+      );
+      const { id: workflowId } = await hostWorkflow(title, graph);
+      const started = await ok(WORKFLOWS_ROUTES.startRun, member, { workflowId, requestId: requestId() });
+      const runId = text(record(started.run, "run").id, "run id");
+      const approval = await settled(runId, "approval");
+      assert.equal(approval.status, "approval");
+      const agent = await settled(runId, "agent");
+      assert.match(agent.output ?? "", /^Reply from workflow-thread-/);
+      const thread = agents.listTasks(open).tasks.find((task) => task.title === title);
+      assert.ok(thread, "The thread must remain open while the workflow awaits approval.");
+      if (stop) await runCauseEffect(workflows.stopRun(runId));
+      else await runCauseEffect(workflows.decide({ stepId: approval.id, approved: true }));
+      const result = await runCauseEffect(workflows.run(runId));
+      assert.equal(result.run.status, stop ? "stopped" : "done", JSON.stringify(result.run));
+      assert.equal(result.steps.find((step) => step.id === agent.id)?.output, agent.output);
+      return thread.id;
+    };
+    const archivedId = await begin("archive");
+    assert.ok(agents.listArchivedTasks({ agentId: open, before: null }).tasks.some((task) => task.id === archivedId));
+    assert.ok(agents.readTask(open, archivedId).messages.some((message) => message.text?.startsWith("Reply from ")));
+    const deletedId = await begin("delete");
+    assert.throws(() => agents.readTask(open, deletedId));
+    const stoppedId = await begin("delete", true);
+    assert.ok(agents.listTasks(open).tasks.some((task) => task.id === stoppedId));
   });
 
   await step(

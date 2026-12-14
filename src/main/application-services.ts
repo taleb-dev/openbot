@@ -2976,6 +2976,7 @@ export async function createApplicationServices({
       },
       turnAnswer,
       sendHandoff: (input) => service.enqueueRoutineHandoff(input),
+      cleanupThread: service.cleanupWorkflowThread,
       filePath: (attachmentId) =>
         mailbox.resolveAttachment(attachmentId).pipe(Effect.map((file) => file?.path ?? null)),
       stopDelivery: stopHandoff,
